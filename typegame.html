@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小小打字王｜四字成語打字挑戰</title>
+<style>
+  :root{
+    --orange:#ff8a3d; --orange-d:#c75b1e;
+    --blue:#4aa3ff; --blue-d:#2c74c2;
+    --green:#2ecc71; --green-d:#1e8c4f;
+    --purple:#9b59b6; --purple-d:#6c3483;
+    --red:#e74c3c; --gray:#9aa5b1; --gray-d:#6b7785;
+    --ink:#3b2f2f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  body{
+    color:var(--ink);
+    font-family:"標楷體","DFKai-SB","BiauKai","Microsoft JhengHei",sans-serif;
+    background:linear-gradient(135deg,#fff1c9 0%,#ffe0ec 50%,#d9f2ff 100%);
+  }
+
+  /* ===== 版面骨架：整頁固定為視窗高度，不需要捲動 ===== */
+  .app{
+    height:100vh; height:100dvh; max-width:1120px; margin:0 auto;
+    padding:clamp(6px,1.4vh,14px) clamp(8px,2vw,18px);
+    display:flex; flex-direction:column; gap:clamp(4px,1vh,10px);
+  }
+  .header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto}
+  .title-wrap{flex:1;text-align:center;min-width:0}
+  h1{margin:0;font-size:clamp(22px,4.6vh,40px);color:#e0520a;text-shadow:2px 2px 0 #fff;line-height:1.2}
+  .sub{margin:0;color:#6a5a4a;font-size:clamp(14px,2.3vh,20px)}
+  body.playing .title-wrap{display:none}
+  body.playing .header{justify-content:flex-end}
+
+  .sound-btn{font-family:inherit;font-size:clamp(14px,2.2vh,17px);padding:5px 14px;border-radius:999px;border:2px solid #ffd39b;
+             background:#fff;cursor:pointer;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08);white-space:nowrap}
+  .sound-btn.off{background:#f1f3f5;color:#777;border-color:#ccc}
+
+  .screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  .card{background:#fff;border-radius:22px;box-shadow:0 8px 22px rgba(0,0,0,.1);
+        padding:clamp(10px,2vh,22px);min-height:0;display:flex;flex-direction:column;margin:0}
+  .hidden{display:none!important}
+
+  /* ===== 按鈕 ===== */
+  .btn{font-family:inherit;font-size:clamp(16px,2.6vh,22px);color:#fff;background:var(--orange);border:none;border-radius:14px;
+       padding:clamp(6px,1.1vh,12px) clamp(12px,2vw,22px);margin:clamp(2px,.6vh,6px);cursor:pointer;
+       box-shadow:0 4px 0 var(--orange-d);transition:transform .08s,box-shadow .08s;white-space:nowrap}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--orange-d)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.blue{background:var(--blue);box-shadow:0 4px 0 var(--blue-d)}
+  .btn.blue:active{box-shadow:0 1px 0 var(--blue-d)}
+  .btn.green{background:var(--green);box-shadow:0 4px 0 var(--green-d)}
+  .btn.green:active{box-shadow:0 1px 0 var(--green-d)}
+  .btn.purple{background:var(--purple);box-shadow:0 4px 0 var(--purple-d)}
+  .btn.purple:active{box-shadow:0 1px 0 var(--purple-d)}
+  .btn.gray{background:var(--gray);box-shadow:0 4px 0 var(--gray-d)}
+  .btn.gray:active{box-shadow:0 1px 0 var(--gray-d)}
+  .btn.small{font-size:clamp(14px,2.2vh,18px);padding:clamp(4px,.9vh,8px) clamp(10px,1.6vw,14px)}
+  .btn-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:2px 0}
+
+  /* ===== 首頁設定 ===== */
+  .home-grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);
+             grid-template-rows:auto minmax(0,1fr);gap:clamp(6px,1.2vh,12px)}
+  @media (min-width:860px){
+    .home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:minmax(0,1fr)}
+  }
+  .setup-card{overflow:auto}
+  .row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:clamp(3px,.9vh,8px) 0}
+  .row-label{font-size:clamp(16px,2.6vh,21px);font-weight:bold;color:#7a4b1e;min-width:4.6em}
+  .choice{font-family:inherit;font-size:clamp(14px,2.4vh,19px);padding:clamp(4px,.9vh,9px) clamp(10px,1.6vw,16px);
+          border:3px solid #ffd39b;background:#fff8ee;border-radius:14px;cursor:pointer}
+  .choice.sel{background:#ffd60a;border-color:#e0a800;font-weight:bold}
+  .name-input{font-family:inherit;font-size:clamp(16px,2.6vh,20px);padding:6px 12px;border:3px solid #cde6ff;
+              border-radius:12px;flex:1;min-width:160px;max-width:320px}
+  .start-row{text-align:center;margin-top:auto;padding-top:6px}
+  .tip{text-align:center;color:#8a7a6a;font-size:clamp(13px,2.1vh,17px);margin:clamp(3px,.8vh,8px) 0}
+  .tip-inline{color:#8a7a6a;font-size:clamp(12px,2vh,16px);margin-left:8px}
+
+  /* 右側面板（分頁） */
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:clamp(4px,1vh,8px);flex:0 0 auto}
+  .tab{font-family:inherit;font-size:clamp(14px,2.3vh,18px);padding:4px 12px;border:2px solid #cde6ff;background:#fff;
+       border-radius:12px;cursor:pointer}
+  .tab.sel{background:var(--blue);color:#fff;border-color:var(--blue-d);font-weight:bold}
+  .panel{display:none;flex:1 1 auto;min-height:0;overflow:auto;flex-direction:column}
+  .panel.active{display:flex}
+  .section-title{font-size:clamp(17px,2.9vh,23px);font-weight:bold;margin:0 0 6px;color:#7a4b1e}
+  table{width:100%;border-collapse:collapse;font-size:clamp(13px,2.2vh,17px)}
+  th,td{padding:clamp(3px,.7vh,7px) 6px;border-bottom:1px dashed #ddd;text-align:center}
+  th{background:#fff3d6;position:sticky;top:0}
+
+  /* 匯入題庫 */
+  .import-help{font-size:clamp(13px,2vh,15px);color:#5f556e;background:#f8f6ff;border-radius:10px;padding:8px 10px;margin-bottom:6px;line-height:1.55}
+  .import-help code{background:#f1ecff;padding:1px 5px;border-radius:6px;color:#5b2c86}
+  .import-ta{flex:1 1 auto;min-height:70px;width:100%;font-family:"Microsoft JhengHei",sans-serif;font-size:clamp(14px,2.2vh,16px);
+             padding:8px 10px;border:2px solid #d5c8f2;border-radius:12px;resize:none;line-height:1.5;margin:4px 0}
+  .import-msg{font-size:clamp(14px,2.2vh,17px);font-weight:bold;min-height:22px;margin-top:4px}
+  .import-msg.ok{color:var(--green-d)}
+  .import-msg.err{color:var(--red)}
+  .bank-list{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;margin:6px 0}
+  .chip{font-size:clamp(14px,2.3vh,18px);background:#ffe8e8;color:#a33;border-radius:10px;padding:3px 10px}
+
+  /* ===== 遊戲畫面 ===== */
+  #game{gap:0;overflow:hidden}
+  .hud{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;flex:0 0 auto}
+  .timer{font-size:clamp(26px,5.4vh,46px);font-weight:bold;color:#e0520a;font-variant-numeric:tabular-nums;line-height:1.1}
+  .stat{font-size:clamp(13px,2.3vh,19px);background:#fff3d6;border-radius:10px;padding:4px 10px}
+  .stat span{font-weight:bold;color:#2c74c2}
+  .bar{height:clamp(8px,1.4vh,14px);background:#ffe3c2;border-radius:10px;overflow:hidden;margin:clamp(4px,1vh,10px) 0;flex:0 0 auto}
+  .bar > div{height:100%;width:100%;background:linear-gradient(90deg,#ff8a3d,#ffc857);transition:width .2s linear}
+
+  .q-area{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .q-word{display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(4px,1vw,10px);
+          font-size:clamp(32px,min(8vw,8.5vh),72px);line-height:1.6}
+  .q-char{display:inline-block;padding:2px 8px;border-radius:14px;border:3px solid transparent;cursor:pointer;transition:background .15s,border-color .15s}
+  .q-char.active{background:#fff3c4;border-color:#ffb703}
+  .q-char.done{background:#e7faee;border-color:#6bd490}
+  .q-word ruby{ruby-position:over}
+  .q-word rt{font-size:clamp(13px,2.3vh,20px);color:#2c74c2;letter-spacing:1px}
+  .hide-zy rt{visibility:hidden}
+  .hide-zy.reveal rt{visibility:visible}
+  .meaning{font-size:clamp(14px,2.6vh,23px);color:#6a5a4a;margin:clamp(2px,.8vh,8px) 0 4px}
+
+  .ans{font-family:inherit;font-size:clamp(28px,6vh,48px);text-align:center;width:100%;max-width:460px;
+       padding:clamp(4px,.9vh,10px);border:4px solid #ffd39b;border-radius:16px;outline:none;
+       letter-spacing:clamp(3px,.8vw,8px);display:block;margin:0 auto;flex:0 0 auto}
+  .ans:focus{border-color:var(--blue);box-shadow:0 0 0 4px #cde6ff}
+  .feedback{font-size:clamp(18px,3.4vh,30px);font-weight:bold;min-height:clamp(24px,4.4vh,40px);
+            margin-top:clamp(2px,.6vh,6px);text-align:center;flex:0 0 auto}
+  .feedback.ok{color:var(--green-d)}
+  .feedback.bad{color:var(--red)}
+
+  /* 注音鍵盤 */
+  .kb-wrap{flex:0 0 auto;background:#f7fbff;border:3px dashed #cde6ff;border-radius:16px;
+           padding:clamp(5px,1vh,12px) 8px clamp(5px,1vh,10px)}
+  .kb-title{text-align:center;font-size:clamp(14px,2.2vh,18px);color:#2c74c2;font-weight:bold;margin-bottom:4px}
+  .kb-tabs{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-bottom:2px}
+  .kb-tab{font-family:inherit;font-size:clamp(13px,2.1vh,17px);padding:3px 10px;border-radius:10px;border:2px solid #cde6ff;background:#fff;cursor:pointer}
+  .kb-tab.active{background:#ffd60a;border-color:#e0a800;font-weight:bold}
+  .kb-row{display:flex;justify-content:center;gap:clamp(2px,.5vw,5px);margin-top:clamp(5px,1vh,9px)}
+  .key{position:relative;flex:1 1 0;max-width:62px;min-width:0;height:clamp(30px,5.6vh,56px);
+       display:flex;flex-direction:column;justify-content:center;align-items:center;
+       background:#fff;border:2px solid #d5dde6;border-radius:10px;box-shadow:0 3px 0 #b9c3cf;
+       transition:background .15s,transform .08s,box-shadow .08s}
+  .key .zy{font-size:clamp(14px,3vh,24px);line-height:1;color:#3b2f2f}
+  .key .en{font-size:clamp(9px,1.4vh,12px);line-height:1.1;color:#8a95a3;font-family:Consolas,monospace}
+  .key.space{flex:0 0 auto;width:50%;max-width:none;height:clamp(28px,5vh,46px);flex-direction:row;gap:10px}
+  .key.space .zy{font-size:clamp(13px,2.4vh,18px)}
+  .key.space .en{font-size:clamp(10px,1.6vh,14px)}
+  .key.hl{background:#ffd60a;border-color:#e0a800;box-shadow:0 3px 0 #c99700;transform:translateY(-2px)}
+  .key.press{transform:translateY(3px);box-shadow:0 0 0 #b9c3cf;background:#bfe3ff}
+  .badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#e0520a;color:#fff;
+         border-radius:10px;font-size:12px;font-weight:bold;padding:0 6px;white-space:nowrap;display:none}
+  .key.hl .badge{display:block}
+  .kb-seq{text-align:center;font-size:clamp(14px,2.4vh,20px);margin-top:clamp(5px,1vh,10px);min-height:clamp(22px,3.6vh,32px);line-height:1.5}
+  .kb-seq b{color:#e0520a;font-family:Consolas,monospace;margin-left:2px}
+  .kb-seq .ch{color:#b07a00;font-weight:bold;font-size:1.2em}
+  .kb-tip{color:#8a7a6a;font-size:clamp(13px,2.2vh,18px)}
+
+  .game-foot{text-align:center;flex:0 0 auto;margin-top:clamp(2px,.6vh,6px)}
+
+  /* ===== 結果畫面 ===== */
+  #result{overflow:hidden}
+  .result-grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);
+               grid-template-rows:auto minmax(0,1fr);gap:clamp(8px,1.6vh,14px)}
+  @media (min-width:800px){
+    .result-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  }
+  .res-col{min-height:0;display:flex;flex-direction:column}
+  .big-score{font-size:clamp(44px,9vh,72px);font-weight:bold;text-align:center;color:#e0520a;line-height:1.1}
+  .res-comment{text-align:center;font-size:clamp(16px,2.8vh,24px);margin:4px 0}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1vh,10px);margin-top:4px}
+  .box{background:#f1faff;border-radius:14px;padding:clamp(6px,1.2vh,12px);text-align:center}
+  .box .n{font-size:clamp(20px,3.8vh,30px);font-weight:bold;color:#2c74c2}
+  .box .l{font-size:clamp(13px,2.1vh,17px);color:#555}
+  .res-actions{text-align:center;margin-top:auto;padding-top:6px}
+  .wrong-list{flex:1 1 auto;min-height:0;overflow:auto}
+  .wrong-item{display:flex;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:2px dashed #ffd39b;padding:clamp(4px,.9vh,10px) 0}
+  .mini{font-size:clamp(24px,4.2vh,34px);letter-spacing:3px}
+  .mini rt{font-size:13px;color:#2c74c2}
+  .info{font-size:clamp(14px,2.4vh,19px);line-height:1.5}
+  .perfect{text-align:center;font-size:clamp(18px,3.2vh,26px);color:var(--green-d)}
+
+  /* ===== 小螢幕與矮螢幕 ===== */
+  @media (max-width:520px){
+    .key{max-width:none;border-radius:8px}
+    .kb-row{gap:2px}
+    .key .en{font-size:9px}
+  }
+  @media (max-height:560px){
+    .kb-title{display:none}
+    .sub{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="title-wrap">
+      <h1>✏️ 小小打字王</h1>
+      <p class="sub">四字成語打字挑戰｜看注音、找鍵盤，打出正確的成語！</p>
+    </div>
+    <button id="btnSound" class="sound-btn" type="button">🔊 音效：開啟</button>
+  </div>
+
+  <!-- 首頁 -->
+  <section id="home" class="screen">
+    <div class="home-grid">
+      <div class="card setup-card">
+        <div class="row">
+          <span class="row-label">🙋 名字</span>
+          <input id="nameInput" class="name-input" placeholder="可不填，例如：小明" maxlength="10">
+        </div>
+        <div class="row">
+          <span class="row-label">⏰ 時間</span>
+          <button class="choice sel" data-min="3">3 分鐘</button>
+          <button class="choice" data-min="5">5 分鐘</button>
+          <button class="choice" data-min="10">10 分鐘</button>
+        </div>
+        <div class="row">
+          <span class="row-label">🔤 注音</span>
+          <button class="choice sel" data-zy="1">顯示注音（練習）</button>
+          <button class="choice" data-zy="0">隱藏注音（挑戰）</button>
+        </div>
+        <div class="row">
+          <span class="row-label">📚 題庫</span>
+          <button class="choice sel" data-src="all">全部（<span id="cntAll">60</span>）</button>
+          <button class="choice" data-src="builtin">內建（60）</button>
+          <button class="choice" data-src="custom">自訂（<span id="cntCustom">0</span>）</button>
+        </div>
+        <div class="start-row">
+          <button id="btnStart" class="btn">🚀 開始挑戰</button>
+          <button id="btnWrong" class="btn blue">📕 練習錯題</button>
+        </div>
+        <p class="tip">打錯的成語會自動收進「錯題本」，答對後會移除。</p>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab sel" data-panel="hist" type="button">📜 挑戰紀錄</button>
+          <button class="tab" data-panel="import" type="button">📥 匯入題庫</button>
+          <button class="tab" data-panel="manage" type="button">📕 錯題本與清除</button>
+        </div>
+
+        <!-- 紀錄 -->
+        <div class="panel active" id="panel-hist">
+          <table>
+            <thead><tr><th>日期</th><th>名字</th><th>時間</th><th>答對率</th><th>打字速度</th></tr></thead>
+            <tbody id="histBody"></tbody>
+          </table>
+        </div>
+
+        <!-- 匯入 -->
+        <div class="panel" id="panel-import">
+          <div class="import-help">
+            <b>支援格式（每行一題，可用逗號或 Excel 直接複製貼上）：</b><br>
+            1. <code>成語,注音1 注音2 注音3 注音4,意思(可省略)</code><br>
+            　例如：<code>一舉兩得,ㄧ ㄐㄩˇ ㄌㄧㄤˇ ㄉㄜˊ,做一件事同時獲得兩種好處</code><br>
+            2. <code>成語,注音1,注音2,注音3,注音4,意思(可省略)</code>　※ 第一行為標題（如「成語,注音,意思」）會自動略過。
+          </div>
+          <div class="btn-row">
+            <input id="csvFile" type="file" accept=".csv,.txt" style="display:none">
+            <button id="btnUploadCsv" class="btn blue small" type="button">📂 選擇 CSV / TXT 檔案</button>
+            <button id="btnSampleCsv" class="btn gray small" type="button">⬇️ 下載範例 CSV</button>
+          </div>
+          <textarea id="importText" class="import-ta" placeholder="請將成語清單貼在這裡，例如：
+一舉兩得,ㄧ ㄐㄩˇ ㄌㄧㄤˇ ㄉㄜˊ,做一件事同時獲得兩種好處
+心想事成,ㄒㄧㄣ ㄒㄧㄤˇ ㄕˋ ㄔㄥˊ,心裡想的事都能實現"></textarea>
+          <div class="btn-row">
+            <button id="btnImportAdd" class="btn green small" type="button">➕ 加入自訂題庫</button>
+            <button id="btnImportReplace" class="btn small" type="button">🔄 覆蓋自訂題庫</button>
+            <button id="btnClearCustom" class="btn gray small" type="button">🗑 清空自訂題庫</button>
+          </div>
+          <div id="importMsg" class="import-msg"></div>
+        </div>
+
+        <!-- 管理 -->
+        <div class="panel" id="panel-manage">
+          <div class="section-title" style="font-size:clamp(15px,2.4vh,19px)">目前錯題本（點擊下方「練習錯題」即可複習）</div>
+          <div id="bankList" class="bank-list"></div>
+          <div class="btn-row">
+            <button id="btnClearBank" class="btn gray small">清空錯題本</button>
+            <button id="btnClearHist" class="btn gray small">清除挑戰紀錄</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 遊戲畫面 -->
+  <section id="game" class="card screen hidden">
+    <div class="hud">
+      <div class="stat" id="gameTag">⏱ 3 分鐘挑戰</div>
+      <div class="timer" id="timer">03:00</div>
+      <div class="stat">答對 <span id="hudCorrect">0 / 0</span></div>
+      <div class="stat">打字速度 <span id="hudSpeed">0 字/分</span></div>
+      <div class="stat">連續答對 <span id="hudStreak">0</span></div>
+    </div>
+    <div class="bar" id="barWrap"><div id="barFill"></div></div>
+
+    <div class="q-area hide-zy" id="qArea">
+      <div class="q-word" id="qWord"></div>
+      <div class="meaning" id="qMeaning"></div>
+      <button id="hintBtn" class="btn small blue hidden">👀 看一下注音</button>
+    </div>
+
+    <input id="ans" class="ans" type="text" autocomplete="off" placeholder="請打出成語">
+    <div class="feedback" id="feedback"></div>
+
+    <div class="kb-wrap">
+      <div class="kb-title">⌨️ 注音鍵盤位置提示（點上方國字或下方按鈕切換要看的字）</div>
+      <div class="kb-tabs" id="kbTabs"></div>
+      <div id="kbRows"></div>
+      <div class="kb-seq" id="kbSeq"></div>
+    </div>
+
+    <div class="game-foot">
+      <button id="btnSkip" class="btn gray small">⏭ 跳過（算錯）</button>
+      <button id="btnEnd" class="btn small">🛑 結束挑戰</button>
+      <span class="tip-inline">打完會自動送出，或按 Enter</span>
+    </div>
+  </section>
+
+  <!-- 結果畫面 -->
+  <section id="result" class="card screen hidden">
+    <div class="result-grid">
+      <div class="res-col">
+        <div class="section-title" id="resTitle" style="text-align:center"></div>
+        <div id="resName" class="tip"></div>
+        <div class="big-score" id="resScore"></div>
+        <p id="resComment" class="res-comment"></p>
+        <div class="grid" id="resGrid"></div>
+        <p class="tip">打字速度＝所有作答字數 ÷ 分鐘；正確字速＝答對的字數 ÷ 分鐘</p>
+        <div class="res-actions">
+          <button id="resRetry" class="btn">🔁 再挑戰一次</button>
+          <button id="resWrongBtn" class="btn blue">📕 練習錯題</button>
+          <button id="resHome" class="btn gray">🏠 回首頁</button>
+        </div>
+      </div>
+      <div class="res-col">
+        <div class="section-title">📕 本次錯題（看注音，再唸一次！）</div>
+        <div id="resWrong" class="wrong-list"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ============ 內建題庫：國小常用四字成語（標準國語注音） ============ */
+const WORDS = [
+  {w:"畫蛇添足",z:["ㄏㄨㄚˋ","ㄕㄜˊ","ㄊㄧㄢ","ㄗㄨˊ"],m:"做了多餘的事，反而不好"},
+  {w:"守株待兔",z:["ㄕㄡˇ","ㄓㄨ","ㄉㄞˋ","ㄊㄨˋ"],m:"只想靠運氣，不願自己努力"},
+  {w:"亡羊補牢",z:["ㄨㄤˊ","ㄧㄤˊ","ㄅㄨˇ","ㄌㄠˊ"],m:"發現錯誤後趕快補救，還來得及"},
+  {w:"井底之蛙",z:["ㄐㄧㄥˇ","ㄉㄧˇ","ㄓ","ㄨㄚ"],m:"見識淺薄，只看到很小的地方"},
+  {w:"狐假虎威",z:["ㄏㄨˊ","ㄐㄧㄚˇ","ㄏㄨˇ","ㄨㄟ"],m:"借用別人的權勢來嚇唬人"},
+  {w:"掩耳盜鈴",z:["ㄧㄢˇ","ㄦˇ","ㄉㄠˋ","ㄌㄧㄥˊ"],m:"自己欺騙自己，以為別人不知道"},
+  {w:"自相矛盾",z:["ㄗˋ","ㄒㄧㄤ","ㄇㄠˊ","ㄉㄨㄣˋ"],m:"說話或做事前後不一致"},
+  {w:"對牛彈琴",z:["ㄉㄨㄟˋ","ㄋㄧㄡˊ","ㄊㄢˊ","ㄑㄧㄣˊ"],m:"對不懂的人講深奧的道理，白費力氣"},
+  {w:"刻舟求劍",z:["ㄎㄜˋ","ㄓㄡ","ㄑㄧㄡˊ","ㄐㄧㄢˋ"],m:"不懂得隨情況改變，非常死板"},
+  {w:"拔苗助長",z:["ㄅㄚˊ","ㄇㄧㄠˊ","ㄓㄨˋ","ㄓㄤˇ"],m:"太心急想求快，反而把事情弄糟"},
+  {w:"愚公移山",z:["ㄩˊ","ㄍㄨㄥ","ㄧˊ","ㄕㄢ"],m:"只要有毅力，再大的困難也能克服"},
+  {w:"精衛填海",z:["ㄐㄧㄥ","ㄨㄟˋ","ㄊㄧㄢˊ","ㄏㄞˇ"],m:"決心堅定，不達目的絕不放棄"},
+  {w:"龜兔賽跑",z:["ㄍㄨㄟ","ㄊㄨˋ","ㄙㄞˋ","ㄆㄠˇ"],m:"驕傲會失敗，持續努力才能成功"},
+  {w:"朝三暮四",z:["ㄓㄠ","ㄙㄢ","ㄇㄨˋ","ㄙˋ"],m:"反覆無常，或用小花樣騙人"},
+  {w:"盲人摸象",z:["ㄇㄤˊ","ㄖㄣˊ","ㄇㄛ","ㄒㄧㄤˋ"],m:"只看到一部分，就以為是全部"},
+  {w:"畫龍點睛",z:["ㄏㄨㄚˋ","ㄌㄨㄥˊ","ㄉㄧㄢˇ","ㄐㄧㄥ"],m:"加上關鍵的一筆，讓整體更生動"},
+  {w:"半途而廢",z:["ㄅㄢˋ","ㄊㄨˊ","ㄦˊ","ㄈㄟˋ"],m:"事情做到一半就放棄"},
+  {w:"專心致志",z:["ㄓㄨㄢ","ㄒㄧㄣ","ㄓˋ","ㄓˋ"],m:"把全部心思都放在一件事上"},
+  {w:"持之以恆",z:["ㄔˊ","ㄓ","ㄧˇ","ㄏㄥˊ"],m:"長久堅持下去，不間斷"},
+  {w:"勤能補拙",z:["ㄑㄧㄣˊ","ㄋㄥˊ","ㄅㄨˇ","ㄓㄨㄛˊ"],m:"勤勞努力可以彌補天資的不足"},
+  {w:"水滴石穿",z:["ㄕㄨㄟˇ","ㄉㄧ","ㄕˊ","ㄔㄨㄢ"],m:"只要持續努力，再難的事也能成功"},
+  {w:"鐵杵磨針",z:["ㄊㄧㄝˇ","ㄔㄨˇ","ㄇㄛˊ","ㄓㄣ"],m:"只要有恆心，困難的事也能做到"},
+  {w:"廢寢忘食",z:["ㄈㄟˋ","ㄑㄧㄣˇ","ㄨㄤˋ","ㄕˊ"],m:"專心到忘了睡覺和吃飯"},
+  {w:"聞雞起舞",z:["ㄨㄣˊ","ㄐㄧ","ㄑㄧˇ","ㄨˇ"],m:"有志氣的人勤奮練習、抓緊時間"},
+  {w:"胸有成竹",z:["ㄒㄩㄥ","ㄧㄡˇ","ㄔㄥˊ","ㄓㄨˊ"],m:"做事之前已經想好完整的計畫"},
+  {w:"溫故知新",z:["ㄨㄣ","ㄍㄨˋ","ㄓ","ㄒㄧㄣ"],m:"複習舊知識，能領悟出新道理"},
+  {w:"學無止境",z:["ㄒㄩㄝˊ","ㄨˊ","ㄓˇ","ㄐㄧㄥˋ"],m:"學習沒有盡頭，要不斷進步"},
+  {w:"實事求是",z:["ㄕˊ","ㄕˋ","ㄑㄧㄡˊ","ㄕˋ"],m:"做事踏實，講求真實與證據"},
+  {w:"誠心誠意",z:["ㄔㄥˊ","ㄒㄧㄣ","ㄔㄥˊ","ㄧˋ"],m:"真心真意，沒有半點虛假"},
+  {w:"助人為樂",z:["ㄓㄨˋ","ㄖㄣˊ","ㄨㄟˊ","ㄌㄜˋ"],m:"把幫助別人當成快樂的事"},
+  {w:"樂於助人",z:["ㄌㄜˋ","ㄩˊ","ㄓㄨˋ","ㄖㄣˊ"],m:"很願意幫助別人"},
+  {w:"雪中送炭",z:["ㄒㄩㄝˇ","ㄓㄨㄥ","ㄙㄨㄥˋ","ㄊㄢˋ"],m:"在別人最困難的時候給予幫助"},
+  {w:"錦上添花",z:["ㄐㄧㄣˇ","ㄕㄤˋ","ㄊㄧㄢ","ㄏㄨㄚ"],m:"好上加好，讓美好的事物更美好"},
+  {w:"飲水思源",z:["ㄧㄣˇ","ㄕㄨㄟˇ","ㄙ","ㄩㄢˊ"],m:"享受成果時，不忘記最初幫忙的人"},
+  {w:"知恩圖報",z:["ㄓ","ㄣ","ㄊㄨˊ","ㄅㄠˋ"],m:"記住別人的恩惠，並想辦法報答"},
+  {w:"尊師重道",z:["ㄗㄨㄣ","ㄕ","ㄓㄨㄥˋ","ㄉㄠˋ"],m:"尊敬老師，重視學習的道理"},
+  {w:"同心協力",z:["ㄊㄨㄥˊ","ㄒㄧㄣ","ㄒㄧㄝˊ","ㄌㄧˋ"],m:"大家心意相同，一起出力完成"},
+  {w:"眾志成城",z:["ㄓㄨㄥˋ","ㄓˋ","ㄔㄥˊ","ㄔㄥˊ"],m:"大家團結起來，力量非常強大"},
+  {w:"和睦相處",z:["ㄏㄜˊ","ㄇㄨˋ","ㄒㄧㄤ","ㄔㄨˇ"],m:"彼此友善相處，不吵架"},
+  {w:"禮尚往來",z:["ㄌㄧˇ","ㄕㄤˋ","ㄨㄤˇ","ㄌㄞˊ"],m:"人與人之間互相有禮貌地對待"},
+  {w:"彬彬有禮",z:["ㄅㄧㄣ","ㄅㄧㄣ","ㄧㄡˇ","ㄌㄧˇ"],m:"舉止優雅，非常有禮貌"},
+  {w:"落落大方",z:["ㄌㄨㄛˋ","ㄌㄨㄛˋ","ㄉㄚˋ","ㄈㄤ"],m:"態度自然大方，不扭捏"},
+  {w:"眉開眼笑",z:["ㄇㄟˊ","ㄎㄞ","ㄧㄢˇ","ㄒㄧㄠˋ"],m:"非常開心的樣子"},
+  {w:"喜出望外",z:["ㄒㄧˇ","ㄔㄨ","ㄨㄤˋ","ㄨㄞˋ"],m:"遇到沒想到的好事，非常高興"},
+  {w:"手舞足蹈",z:["ㄕㄡˇ","ㄨˇ","ㄗㄨˊ","ㄉㄠˋ"],m:"高興得連手腳都動起來"},
+  {w:"鳥語花香",z:["ㄋㄧㄠˇ","ㄩˇ","ㄏㄨㄚ","ㄒㄧㄤ"],m:"春天景色優美，充滿生氣"},
+  {w:"春暖花開",z:["ㄔㄨㄣ","ㄋㄨㄢˇ","ㄏㄨㄚ","ㄎㄞ"],m:"春天天氣溫暖，花朵都開了"},
+  {w:"風和日麗",z:["ㄈㄥ","ㄏㄜˊ","ㄖˋ","ㄌㄧˋ"],m:"微風柔和、陽光燦爛的好天氣"},
+  {w:"山明水秀",z:["ㄕㄢ","ㄇㄧㄥˊ","ㄕㄨㄟˇ","ㄒㄧㄡˋ"],m:"山水風景非常美麗"},
+  {w:"晴空萬里",z:["ㄑㄧㄥˊ","ㄎㄨㄥ","ㄨㄢˋ","ㄌㄧˇ"],m:"天空非常晴朗，沒有烏雲"},
+  {w:"五顏六色",z:["ㄨˇ","ㄧㄢˊ","ㄌㄧㄡˋ","ㄙㄜˋ"],m:"形容顏色非常多、很鮮豔"},
+  {w:"五光十色",z:["ㄨˇ","ㄍㄨㄤ","ㄕˊ","ㄙㄜˋ"],m:"形容色彩鮮豔、花樣很多"},
+  {w:"七嘴八舌",z:["ㄑㄧ","ㄗㄨㄟˇ","ㄅㄚ","ㄕㄜˊ"],m:"大家你一言我一語地說個不停"},
+  {w:"三心二意",z:["ㄙㄢ","ㄒㄧㄣ","ㄦˋ","ㄧˋ"],m:"拿不定主意，不夠專心"},
+  {w:"千變萬化",z:["ㄑㄧㄢ","ㄅㄧㄢˋ","ㄨㄢˋ","ㄏㄨㄚˋ"],m:"變化非常多，讓人猜不透"},
+  {w:"腳踏實地",z:["ㄐㄧㄠˇ","ㄊㄚˋ","ㄕˊ","ㄉㄧˋ"],m:"做事認真踏實，不投機取巧"},
+  {w:"鶴立雞群",z:["ㄏㄜˋ","ㄌㄧˋ","ㄐㄧ","ㄑㄩㄣˊ"],m:"才能或表現比周圍的人優秀很多"},
+  {w:"虎頭蛇尾",z:["ㄏㄨˇ","ㄊㄡˊ","ㄕㄜˊ","ㄨㄟˇ"],m:"開頭很認真，後來卻草草結束"},
+  {w:"望梅止渴",z:["ㄨㄤˋ","ㄇㄟˊ","ㄓˇ","ㄎㄜˇ"],m:"用空想來安慰自己"},
+  {w:"馬到成功",z:["ㄇㄚˇ","ㄉㄠˋ","ㄔㄥˊ","ㄍㄨㄥ"],m:"一開始就順利成功"}
+];
+
+/* ============ 注音鍵盤（標準大千式鍵盤配置） ============ */
+const KB_ROWS = [
+  [['1','ㄅ'],['2','ㄉ'],['3','ˇ'],['4','ˋ'],['5','ㄓ'],['6','ˊ'],['7','˙'],['8','ㄚ'],['9','ㄞ'],['0','ㄢ'],['-','ㄦ']],
+  [['Q','ㄆ'],['W','ㄊ'],['E','ㄍ'],['R','ㄐ'],['T','ㄔ'],['Y','ㄗ'],['U','ㄧ'],['I','ㄛ'],['O','ㄟ'],['P','ㄣ']],
+  [['A','ㄇ'],['S','ㄋ'],['D','ㄎ'],['F','ㄑ'],['G','ㄕ'],['H','ㄘ'],['J','ㄨ'],['K','ㄜ'],['L','ㄠ'],[';','ㄤ']],
+  [['Z','ㄈ'],['X','ㄌ'],['C','ㄏ'],['V','ㄒ'],['B','ㄖ'],['N','ㄙ'],['M','ㄩ'],[',','ㄝ'],['.','ㄡ'],['/','ㄥ']]
+];
+const SYM2KEY = {' ':'SPACE'};
+KB_ROWS.forEach(r => r.forEach(([k,s]) => SYM2KEY[s] = k));
+
+/* ============ 工具與儲存 ============ */
+const $ = id => document.getElementById(id);
+const KEY_BANK = 'xiaoxiao_idiom4_bank';
+const KEY_HIST = 'xiaoxiao_idiom4_history';
+const KEY_CUSTOM = 'xiaoxiao_idiom4_custom';
+const KEY_SOUND = 'xiaoxiao_idiom4_sound';
+const PRAISE = ['太棒了！ 🎉','答對啦！ ⭐','好厲害！ 👏','讚喔！ 💯','成語高手！ 🏆'];
+
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v !== null ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const fmtMs = ms => { const s = Math.ceil(ms/1000); return pad(Math.floor(s/60)) + ':' + pad(s%60); };
+const nowStr = () => { const d = new Date(); return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function rubyHTML(word, zys, cls=''){
+  return `<span class="${cls}">` + word.split('').map((c,i)=>`<ruby>${esc(c)}<rt>${esc(zys[i])}</rt></ruby>`).join('') + `</span>`;
+}
+
+/* ============ 鼓勵音效（Web Audio API，免外部音檔） ============ */
+let soundOn = store.get(KEY_SOUND, true);
+let audioCtx = null;
+
+function ensureAudio(){
+  if (!soundOn) return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function tone(freq, startOffset, dur, type='sine', vol=0.14){
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t = ctx.currentTime + startOffset;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+const SFX = {
+  click(){ tone(620, 0, 0.06, 'sine', 0.07); },
+  correct(streak){
+    if (streak >= 3 && streak % 3 === 0){
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, i * 0.065, 0.18, 'triangle', 0.16));
+    } else {
+      [523.25, 659.25, 783.99].forEach((f, i) => tone(f, i * 0.07, 0.16, 'triangle', 0.15));
+    }
+  },
+  wrong(){
+    tone(330, 0, 0.14, 'sine', 0.12);
+    tone(262, 0.14, 0.22, 'sine', 0.12);
+  },
+  finish(){
+    [[523.25,0,0.14],[659.25,0.12,0.14],[783.99,0.24,0.14],[1046.5,0.38,0.38]].forEach(([f,s,d]) =>
+      tone(f, s, d, 'triangle', 0.17)
+    );
+  }
+};
+
+function updateSoundBtn(){
+  const b = $('btnSound');
+  b.textContent = soundOn ? '🔊 音效：開啟' : '🔇 音效：靜音';
+  b.classList.toggle('off', !soundOn);
+}
+$('btnSound').onclick = () => {
+  soundOn = !soundOn;
+  store.set(KEY_SOUND, soundOn);
+  updateSoundBtn();
+  if (soundOn) SFX.click();
+};
+
+/* ============ 題庫管理與匯入 ============ */
+let customWords = store.get(KEY_CUSTOM, []).filter(x => x && x.w && Array.isArray(x.z) && x.z.length === x.w.length);
+let byWord = {};
+function rebuildWordMap(){
+  byWord = Object.fromEntries([...WORDS, ...customWords].map(x => [x.w, x]));
+}
+rebuildWordMap();
+
+let bank = store.get(KEY_BANK, []).filter(w => byWord[w]);
+let history = store.get(KEY_HIST, []);
+const setup = { duration: 3, zy: true, src: 'all', name: '' };
+let G = null;
+let composing = false;
+let deck = [], deckIdx = 0;
+let focusIdx = 0;
+
+function activePool(){
+  if (setup.src === 'builtin') return WORDS;
+  if (setup.src === 'custom') return customWords;
+  const seen = new Set();
+  return [...customWords, ...WORDS].filter(item => !seen.has(item.w) && seen.add(item.w));
+}
+
+function nextWord(){
+  const pool = activePool();
+  if (deckIdx >= deck.length){ deck = shuffle(pool.slice()); deckIdx = 0; }
+  return deck[deckIdx++];
+}
+
+/* 解析 CSV 或文字貼上 */
+function parseImportText(raw){
+  const lines = raw.replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+  const parsed = [], skipped = [];
+
+  lines.forEach((line, idx) => {
+    const cols = (line.includes('\t') ? line.split('\t') : line.split(/[,，|]/))
+      .map(c => c.trim().replace(/^["']|["']$/g, ''));
+
+    if (idx === 0 && /^(成語|詞語|題目|國字)/.test(cols[0])) return;
+
+    const w = (cols[0] || '').replace(/\s+/g, '');
+    if (!w){ skipped.push(`第 ${idx+1} 行：缺少成語`); return; }
+
+    if (cols.length === 1){
+      const found = WORDS.find(x => x.w === w);
+      if (found){ parsed.push({...found}); }
+      else { skipped.push(`第 ${idx+1} 行「${w}」：請加上注音`); }
+      return;
+    }
+
+    let z = [], m = '';
+    if (cols.length >= 1 + w.length && !/[\s　]/.test(cols[1])){
+      z = cols.slice(1, 1 + w.length);
+      m = cols.slice(1 + w.length).join('，');
+    } else {
+      z = (cols[1] || '').split(/[\s　]+/).filter(Boolean);
+      m = cols.slice(2).join('，');
+    }
+
+    if (z.length !== w.length){
+      skipped.push(`第 ${idx+1} 行「${w}」：字數(${w.length})與注音數(${z.length})不符`);
+      return;
+    }
+    parsed.push({ w, z, m: m || '自訂練習成語' });
+  });
+
+  return { parsed, skipped };
+}
+
+function applyImport(replaceMode){
+  const msgEl = $('importMsg');
+  const raw = $('importText').value;
+  if (!raw.trim()){
+    msgEl.className = 'import-msg err';
+    msgEl.textContent = '請先貼上成語內容，或上傳 CSV 檔案。';
+    return;
+  }
+  const { parsed, skipped } = parseImportText(raw);
+  if (parsed.length === 0){
+    msgEl.className = 'import-msg err';
+    msgEl.textContent = '沒有可匯入的題目：' + (skipped[0] || '請檢查格式');
+    return;
+  }
+
+  if (replaceMode){
+    customWords = parsed;
+  } else {
+    const map = new Map(customWords.map(x => [x.w, x]));
+    parsed.forEach(x => map.set(x.w, x));
+    customWords = [...map.values()];
+  }
+  store.set(KEY_CUSTOM, customWords);
+  rebuildWordMap();
+  if (setup.src === 'builtin') setup.src = 'all';
+  markSel();
+  renderHome();
+  SFX.correct(1);
+
+  msgEl.className = 'import-msg ok';
+  msgEl.textContent = `✅ 成功匯入 ${parsed.length} 題！目前自訂題庫共 ${customWords.length} 題` +
+    (skipped.length ? `（略過 ${skipped.length} 行格式不符，例如：${skipped[0]}）` : '');
+}
+
+/* 分頁切換（首頁右側面板） */
+function showPanel(name){
+  document.querySelectorAll('[data-panel]').forEach(b => b.classList.toggle('sel', b.dataset.panel === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+}
+document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => { SFX.click(); showPanel(b.dataset.panel); });
+
+$('btnUploadCsv').onclick = () => $('csvFile').click();
+$('csvFile').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    $('importText').value = ev.target.result || '';
+    $('importMsg').className = 'import-msg ok';
+    $('importMsg').textContent = `已讀取檔案「${file.name}」，請點選「加入自訂題庫」或「覆蓋自訂題庫」。`;
+  };
+  reader.readAsText(file, 'UTF-8');
+  e.target.value = '';
+};
+$('btnSampleCsv').onclick = () => {
+  const sample = '\uFEFF成語,注音,意思\n一舉兩得,ㄧ ㄐㄩˇ ㄌㄧㄤˇ ㄉㄜˊ,做一件事同時獲得兩種好處\n心想事成,ㄒㄧㄣ ㄒㄧㄤˇ ㄕˋ ㄔㄥˊ,心裡想的事都能實現\n力爭上游,ㄌㄧˋ ㄓㄥ ㄕㄤˋ ㄧㄡˊ,努力向上追求進步\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([sample], { type: 'text/csv;charset=utf-8;' }));
+  a.download = '成語練習範例.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('btnImportAdd').onclick = () => applyImport(false);
+$('btnImportReplace').onclick = () => applyImport(true);
+$('btnClearCustom').onclick = () => {
+  if (!customWords.length) return;
+  if (confirm('確定清空所有自訂成語題庫？')){
+    customWords = [];
+    store.set(KEY_CUSTOM, customWords);
+    rebuildWordMap();
+    if (setup.src === 'custom') setup.src = 'all';
+    markSel();
+    renderHome();
+    $('importMsg').className = 'import-msg';
+    $('importMsg').textContent = '已清空自訂題庫。';
+  }
+};
+
+/* ============ 畫面切換與首頁 ============ */
+function show(id){
+  ['home','game','result'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  document.body.classList.toggle('playing', id === 'game');
+  if (id === 'home') renderHome();
+  window.scrollTo(0, 0);
+}
+
+function markSel(){
+  document.querySelectorAll('[data-min]').forEach(b => b.classList.toggle('sel', +b.dataset.min === setup.duration));
+  document.querySelectorAll('[data-zy]').forEach(b => b.classList.toggle('sel', (b.dataset.zy === '1') === setup.zy));
+  document.querySelectorAll('[data-src]').forEach(b => b.classList.toggle('sel', b.dataset.src === setup.src));
+}
+
+function renderHome(){
+  $('cntAll').textContent = WORDS.length + customWords.length;
+  $('cntCustom').textContent = customWords.length;
+  $('btnWrong').textContent = `📕 練習錯題（${bank.length} 題）`;
+  $('btnWrong').disabled = bank.length === 0;
+  $('bankList').innerHTML = bank.length
+    ? bank.map(w => `<span class="chip">${esc(w)}</span>`).join('')
+    : '<span class="tip">錯題本是空的，太棒了！🌟</span>';
+  const tb = $('histBody');
+  if (!history.length){
+    tb.innerHTML = '<tr><td colspan="5">還沒有挑戰紀錄，快來挑戰吧！</td></tr>';
+  } else {
+    tb.innerHTML = history.slice(-8).reverse().map(h =>
+      `<tr><td>${esc(h.date)}</td><td>${esc(h.name||'—')}</td><td>${h.duration} 分</td><td>${h.acc}%</td><td>${h.speed} 字/分</td></tr>`
+    ).join('');
+  }
+}
+
+document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { SFX.click(); setup.duration = +b.dataset.min; markSel(); });
+document.querySelectorAll('[data-zy]').forEach(b => b.onclick = () => { SFX.click(); setup.zy = b.dataset.zy === '1'; markSel(); });
+document.querySelectorAll('[data-src]').forEach(b => b.onclick = () => { SFX.click(); setup.src = b.dataset.src; markSel(); });
+$('nameInput').oninput = e => setup.name = e.target.value.trim().slice(0,10);
+$('btnStart').onclick = () => { SFX.click(); startGame('timed'); };
+$('btnWrong').onclick = () => { SFX.click(); startGame('wrong'); };
+$('resRetry').onclick = () => { SFX.click(); startGame('timed'); };
+$('resWrongBtn').onclick = () => { SFX.click(); startGame('wrong'); };
+$('resHome').onclick = () => { SFX.click(); show('home'); };
+$('btnClearBank').onclick = () => { if (confirm('確定清空錯題本？')){ bank = []; store.set(KEY_BANK, bank); renderHome(); } };
+$('btnClearHist').onclick = () => { if (confirm('確定清除所有挑戰紀錄？')){ history = []; store.set(KEY_HIST, history); renderHome(); } };
+$('hintBtn').onclick = () => { SFX.click(); $('qArea').classList.add('reveal'); updateKeyboard(); $('ans').focus(); };
+$('btnSkip').onclick = () => submit('');
+$('btnEnd').onclick = () => { if (confirm('確定要結束挑戰嗎？')) finish(); };
+
+/* ============ 注音鍵盤：建立與提示 ============ */
+function buildKB(){
+  const rows = KB_ROWS.map(r =>
+    `<div class="kb-row">${r.map(([k,s]) =>
+      `<div class="key" data-k="${esc(k)}"><span class="badge"></span><div class="zy">${s}</div><div class="en">${esc(k)}</div></div>`
+    ).join('')}</div>`
+  ).join('');
+  const space = `<div class="kb-row"><div class="key space" data-k="SPACE"><span class="badge"></span><div class="zy">一聲</div><div class="en">空白鍵 SPACE</div></div></div>`;
+  $('kbRows').innerHTML = rows + space;
+}
+
+function charPlan(zyStr){
+  const syms = [...zyStr];
+  if (!/[ˇˋˊ˙]/.test(zyStr)) syms.push(' ');
+  const seq = [], map = {};
+  syms.forEach((s, idx) => {
+    const key = SYM2KEY[s];
+    if (!key) return;
+    seq.push({ sym: s, key, step: idx + 1 });
+    map[key] = map[key] || [];
+    map[key].push(idx + 1);
+  });
+  return { seq, map };
+}
+
+function selectChar(idx){
+  if (!G || !G.cur) return;
+  focusIdx = Math.max(0, Math.min(idx, G.cur.w.length - 1));
+  updateCharHighlight();
+  updateKeyboard();
+  $('ans').focus();
+}
+
+function updateCharHighlight(){
+  const typedLen = $('ans').value.trim().length;
+  document.querySelectorAll('#qWord .q-char').forEach((el, i) => {
+    el.classList.toggle('done', i < typedLen);
+    el.classList.toggle('active', i === focusIdx);
+  });
+  document.querySelectorAll('#kbTabs .kb-tab').forEach((el, i) => {
+    el.classList.toggle('active', i === focusIdx);
+  });
+}
+
+function updateKeyboard(){
+  const cur = G && G.cur;
+  const canShow = !!cur && (setup.zy || $('qArea').classList.contains('reveal'));
+  document.querySelectorAll('#kbRows .key').forEach(el => {
+    el.classList.remove('hl');
+    el.querySelector('.badge').textContent = '';
+  });
+  if (!cur){ $('kbSeq').innerHTML = ''; return; }
+
+  updateCharHighlight();
+
+  if (!canShow){
+    $('kbSeq').innerHTML = '<span class="kb-tip">👀 按下「看一下注音」，鍵盤就會標示每個字的按鍵位置</span>';
+    return;
+  }
+
+  const ch = cur.w[focusIdx];
+  const zy = cur.z[focusIdx];
+  const { seq, map } = charPlan(zy);
+
+  for (const k in map){
+    const el = document.querySelector(`#kbRows .key[data-k="${CSS.escape(k)}"]`);
+    if (!el) continue;
+    el.classList.add('hl');
+    el.querySelector('.badge').textContent = map[k].join('・');
+  }
+
+  $('kbSeq').innerHTML =
+    `第 ${focusIdx + 1} 字 <span class="ch">「${esc(ch)}」</span>（${esc(zy)}）：` +
+    seq.map(s => `${s.sym === ' ' ? '一聲' : esc(s.sym)}<b>[${s.key === 'SPACE' ? '空白鍵' : esc(s.key)}]</b>`).join(' → ');
+}
+
+document.addEventListener('keydown', e => {
+  if (!G || G.finished || $('game').classList.contains('hidden')) return;
+  const k = e.code === 'Space' ? 'SPACE' : (e.key || '').toUpperCase();
+  const el = document.querySelector(`#kbRows .key[data-k="${CSS.escape(k)}"]`);
+  if (el){
+    el.classList.add('press');
+    setTimeout(() => el.classList.remove('press'), 120);
+  }
+});
+
+/* ============ 開始 ============ */
+function startGame(mode){
+  if (mode === 'wrong' && bank.length === 0){ alert('目前沒有錯題喔，真棒！'); return; }
+  const pool = activePool();
+  if (mode === 'timed' && pool.length === 0){
+    alert('自訂題庫目前沒有題目，請先匯入成語，或切換為「全部題庫」！');
+    return;
+  }
+  const start = Date.now();
+  G = {
+    mode, start, duration: setup.duration,
+    deadline: mode === 'timed' ? start + setup.duration * 60000 : 0,
+    attempts:0, correct:0, typed:0, correctChars:0, streak:0, maxStreak:0,
+    wrong: new Map(), locked:false, finished:false, queue:[], cur:null, timer:null, endAt:0
+  };
+  if (mode === 'wrong'){
+    G.queue = shuffle(bank.map(w => byWord[w]).filter(Boolean));
+  } else {
+    deck = shuffle(pool.slice()); deckIdx = 0;
+  }
+  $('gameTag').textContent = mode === 'timed' ? `⏱ ${setup.duration} 分鐘挑戰` : '📕 錯題練習';
+  $('timer').classList.toggle('hidden', mode !== 'timed');
+  $('barWrap').classList.toggle('hidden', mode !== 'timed');
+  $('qArea').classList.toggle('hide-zy', !setup.zy);
+  $('qArea').classList.remove('reveal');
+  $('hintBtn').classList.toggle('hidden', setup.zy);
+  show('game');
+  nextQuestion();
+  G.timer = setInterval(tick, 200);
+  tick();
+}
+
+function elapsedMin(){
+  const end = G.endAt || (G.mode === 'timed' ? Math.min(Date.now(), G.deadline) : Date.now());
+  return Math.max((end - G.start) / 60000, 0.05);
+}
+
+function tick(){
+  if (!G || G.finished) return;
+  if (G.mode === 'timed'){
+    const remain = G.deadline - Date.now();
+    $('timer').textContent = fmtMs(Math.max(0, remain));
+    $('barFill').style.width = Math.max(0, remain / (G.duration * 60000) * 100) + '%';
+    if (remain <= 0){ finish(); return; }
+  }
+  updateHud();
+}
+
+function updateHud(){
+  if (!G) return;
+  $('hudCorrect').textContent = `${G.correct} / ${G.attempts}`;
+  $('hudSpeed').textContent = Math.round(G.typed / elapsedMin()) + ' 字/分';
+  $('hudStreak').textContent = G.streak;
+  if (G.mode === 'wrong') $('gameTag').textContent = `📕 錯題練習（錯題本剩 ${bank.length} 題）`;
+}
+
+/* ============ 出題 ============ */
+function nextQuestion(){
+  if (!G || G.finished) return;
+  G.locked = false;
+  if (G.mode === 'timed'){
+    if (Date.now() >= G.deadline){ finish(); return; }
+    G.cur = nextWord();
+  } else {
+    if (G.queue.length === 0){ finish(); return; }
+    G.cur = G.queue.shift();
+  }
+  renderQuestion();
+  updateHud();
+}
+
+function renderQuestion(){
+  focusIdx = 0;
+  $('qWord').innerHTML = G.cur.w.split('').map((c, i) =>
+    `<span class="q-char" data-idx="${i}"><ruby>${esc(c)}<rt>${esc(G.cur.z[i])}</rt></ruby></span>`
+  ).join('');
+  $('kbTabs').innerHTML = G.cur.w.split('').map((c, i) =>
+    `<button type="button" class="kb-tab" data-idx="${i}">第 ${i + 1} 字：${esc(c)}</button>`
+  ).join('');
+
+  document.querySelectorAll('#qWord .q-char, #kbTabs .kb-tab').forEach(el => {
+    el.onclick = () => selectChar(+el.dataset.idx);
+  });
+
+  $('qMeaning').textContent = '💡 意思：' + G.cur.m;
+  $('qArea').classList.remove('reveal');
+  const inp = $('ans');
+  inp.value = '';
+  setFeedback('', '');
+  updateKeyboard();
+  inp.focus();
+}
+
+function setFeedback(text, cls){
+  const f = $('feedback');
+  f.textContent = text;
+  f.className = 'feedback ' + cls;
+}
+
+/* ============ 判斷答案（支援中文輸入法） ============ */
+const inputEl = $('ans');
+inputEl.addEventListener('compositionstart', () => composing = true);
+inputEl.addEventListener('compositionend', () => { composing = false; handleInput(); });
+inputEl.addEventListener('input', () => { if (!composing) handleInput(); });
+inputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !composing && !e.isComposing){
+    e.preventDefault();
+    tryCheck(true);
+  }
+});
+
+function handleInput(){
+  if (!G || G.finished || G.locked || !G.cur || composing) return;
+  const val = inputEl.value.trim();
+  if (val.length < G.cur.w.length){
+    focusIdx = Math.min(val.length, G.cur.w.length - 1);
+    updateKeyboard();
+    return;
+  }
+  tryCheck(false);
+}
+
+function tryCheck(force){
+  if (!G || G.finished || G.locked || !G.cur || composing) return;
+  const val = inputEl.value.trim();
+  if (!val) return;
+  if (!force && val.length < G.cur.w.length) return;
+  submit(val);
+}
+
+function submit(val){
+  if (!G || G.finished || G.locked || !G.cur) return;
+  G.locked = true;
+  const ans = G.cur.w;
+  G.attempts++;
+  G.typed += val.length;
+
+  if (val === ans){
+    G.correct++;
+    G.correctChars += ans.length;
+    G.streak++;
+    G.maxStreak = Math.max(G.maxStreak, G.streak);
+    if (bank.includes(ans)){
+      bank = bank.filter(x => x !== ans);
+      store.set(KEY_BANK, bank);
+    }
+    SFX.correct(G.streak);
+    const msg = G.streak >= 3 && G.streak % 3 === 0
+      ? `🔥 連續答對 ${G.streak} 題！太強了！`
+      : PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    setFeedback(msg, 'ok');
+    setTimeout(nextQuestion, 700);
+  } else {
+    G.streak = 0;
+    if (!G.wrong.has(ans)) G.wrong.set(ans, { word: ans, typed: val, z: G.cur.z, m: G.cur.m });
+    if (!bank.includes(ans)){
+      bank.push(ans);
+      store.set(KEY_BANK, bank);
+    }
+    if (G.mode === 'wrong') G.queue.push(G.cur);
+    SFX.wrong();
+    setFeedback(val ? `❌ 正確答案是：${ans}` : `⏭ 正確答案是：${ans}`, 'bad');
+    setTimeout(nextQuestion, 1800);
+  }
+  updateHud();
+}
+
+/* ============ 結束與成績 ============ */
+function finish(){
+  if (!G || G.finished) return;
+  G.finished = true;
+  clearInterval(G.timer);
+  G.endAt = G.mode === 'timed' ? Math.min(Date.now(), G.deadline) : Date.now();
+  const minutes = Math.max((G.endAt - G.start) / 60000, 1/60);
+  const acc = G.attempts ? Math.round(G.correct / G.attempts * 100) : 0;
+  const speed = Math.round(G.typed / minutes);
+  const cspeed = Math.round(G.correctChars / minutes);
+
+  if (G.mode === 'timed'){
+    history.push({ date: nowStr(), name: setup.name, duration: G.duration, acc, speed, correct: G.correct, attempts: G.attempts });
+    if (history.length > 50) history = history.slice(-50);
+    store.set(KEY_HIST, history);
+  }
+  SFX.finish();
+  renderResult({ acc, speed, cspeed });
+  show('result');
+}
+
+function renderResult({acc, speed, cspeed}){
+  const isTimed = G.mode === 'timed';
+  $('resTitle').textContent = isTimed ? `🏁 ${G.duration} 分鐘挑戰結束！` : (G.queue.length === 0 ? '🎉 錯題練習完成！' : '📝 錯題練習結束');
+  $('resName').textContent = setup.name ? `${setup.name} 的成績` : '';
+  $('resScore').textContent = acc + '%';
+  $('resComment').textContent = acc >= 90 ? '太厲害了！又準又快，你是成語打字小達人！'
+                             : acc >= 70 ? '很棒喔！再多練幾次會更進步！'
+                             : '別灰心，錯題本會幫你複習，下次一定更好！';
+
+  const items = [
+    ['答對率', acc + '%'],
+    ['答對 / 作答', `${G.correct} / ${G.attempts} 題`],
+    ['打字速度', speed + ' 字/分'],
+    ['正確字速', cspeed + ' 字/分'],
+    ['最長連續答對', G.maxStreak + ' 題'],
+    ['本次出錯', G.wrong.size + ' 題']
+  ];
+  $('resGrid').innerHTML = items.map(([l, n]) => `<div class="box"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+
+  const wl = [...G.wrong.values()];
+  $('resWrong').innerHTML = wl.length === 0
+    ? '<p class="perfect">本次全部答對，太厲害了！🌟</p>'
+    : wl.map(w => `
+        <div class="wrong-item">
+          <div>${rubyHTML(w.word, w.z, 'mini')}</div>
+          <div class="info">你打的：<b>${esc(w.typed || '（未作答）')}</b><br>意思：${esc(w.m)}</div>
+        </div>`).join('');
+
+  $('resRetry').classList.toggle('hidden', !isTimed);
+  $('resWrongBtn').classList.toggle('hidden', bank.length === 0);
+  $('resWrongBtn').textContent = `📕 練習錯題（${bank.length} 題）`;
+}
+
+/* ============ 初始化 ============ */
+updateSoundBtn();
+buildKB();
+markSel();
+show('home');
+</script>
+</body>
+</html>
